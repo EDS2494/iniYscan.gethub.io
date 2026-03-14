@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escáner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <link rel="icon" type="image/png" href="L3.PNG">
+    <link rel="stylesheet" href="stylesesc.css">
+</head>
+<body>
+    <!-- Background -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow" style="top: 20%; left: 20%;"></div>
+    <div class="bg-glow" style="top: 70%; left: 80%; animation-delay: -10s;"></div>
+
+    <main class="relative z-10 min-h-screen py-8 px-4">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <header class="text-center mb-10 fade-in">
+                <h1 class="text-4xl md:text-5xl font-bold mb-3 tracking-tight">
+                    Escáner <span style="color: var(--accent);">QR y Barra</span>
+                </h1>
+                <p class="text-lg" style="color: var(--muted);">
+                    Solarvatio S.A. de C.V.
+                </p>
+            </header>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Scanner Section -->
+                <section class="fade-in stagger-1">
+                    <div class="result-card p-6 mb-6">
+                        <!-- Camera Selection -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2" style="color: var(--muted);">
+                                Seleccionar cámara
+                            </label>
+                            <select id="cameraSelect" class="camera-select" aria-label="Seleccionar cámara">
+                                <option value="">Cargando cámaras...</option>
+                            </select>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="flex items-center gap-3 mb-6">
+                            <div id="statusDot" class="status-dot"></div>
+                            <span id="statusText" class="text-sm" style="color: var(--muted);">
+                                Cámara inactiva
+                            </span>
+                        </div>
+
+                        <!-- Video Container -->
+                        <div class="flex justify-center mb-6">
+                            <div class="scanner-frame">
+                                <video id="video" autoplay playsinline muted></video>
+                                <div class="scan-line" id="scanLine" style="display: none;"></div>
+                                <div class="corner corner-tl"></div>
+                                <div class="corner corner-tr"></div>
+                                <div class="corner corner-bl"></div>
+                                <div class="corner corner-br"></div>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex flex-wrap gap-3 justify-center">
+                            <button id="startBtn" class="btn btn-primary" aria-label="Iniciar escáner">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                Iniciar
+                            </button>
+                            <button id="stopBtn" class="btn btn-danger" style="display: none;" aria-label="Detener escáner">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="6" y="6" width="12" height="12"/>
+                                </svg>
+                                Detener
+                            </button>
+                            <button id="switchBtn" class="btn btn-secondary" style="display: none;" aria-label="Cambiar cámara">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+                                    <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+                                    <polyline points="16 5 19 2 22 5"/>
+                                    <polyline points="8 19 5 22 2 19"/>
+                                </svg>
+                                Cambiar
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Results Section -->
+                <section class="fade-in stagger-2">
+                    <!-- Current Result -->
+                    <div id="resultCard" class="result-card p-6 mb-6">
+                        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                            </svg>
+                            Resultado
+                        </h2>
+                        <div id="resultContent" class="mono text-sm p-4 rounded-lg" style="background: var(--bg); min-height: 100px;">
+                            <p style="color: var(--muted);">Obteniendo...</p>
+                        </div>
+                        <div id="resultActions" class="mt-4 flex flex-wrap gap-2" style="display: none;">
+                            <button id="copyBtn" class="btn btn-secondary text-sm">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                </svg>
+                                Copiar
+                            </button>
+                            <a id="openLink" class="btn btn-primary text-sm" style="display: none;" target="_blank" rel="noopener noreferrer">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                                    <polyline points="15 3 21 3 21 9"/>
+                                    <line x1="10" y1="14" x2="21" y2="3"/>
+                                </svg>
+                                Abrir enlace
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- History -->
+                    <div class="result-card p-6">
+                        <h2 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                            <button id="clearHistory" class="text-xs px-3 py-1 rounded-lg" style="background: var(--bg); color: var(--muted);">
+                                
+                            </button>
+                        </h2>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    <script src="scriptesc.js"></script>
+</body>
+</html>
